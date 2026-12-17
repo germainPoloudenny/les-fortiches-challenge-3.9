@@ -1,0 +1,7 @@
+.dependencies/
+__pycache__/
+.venv/
+.ruff_cache/
+results/
+preview/
+all-results/

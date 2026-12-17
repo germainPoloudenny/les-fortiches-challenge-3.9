@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,"><title>TEM-view physics audit · 3.9</title>
+<style>/* fortiches:start */
+/* Les Fortiches · Based on the Challenge 1.1 PED viewer by Fayçal. */
+*{box-sizing:border-box}
+:root{
+ --bg:#070A12;--panel:#0C111C;--panel2:#111826;--rule:#2A3340;
+ --text:#F2F5FA;--text2:#C9D1DC;--muted:#8E99A8;
+ --a:#FF8A3D;--b:#39A7FF;--ok:#3DDC84;--bad:#FF3B4E;--hi:#FFD447;--dim:#7A8594;
+ font:16px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg);
+ color-scheme:dark
+}
+body{background:radial-gradient(1200px 600px at 70% -10%,#0f1a33 0%,transparent 60%),var(--bg);min-height:100vh}
+body,h1,h2,p,dl,dd{margin:0}
+header,nav,.controls,.actions,.bar,.zoom,.layers,footer,.title,.axis,.caption{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+header,.controls,footer,.title,.caption{justify-content:space-between}
+header{padding:1.4rem max(3%,(100% - 1400px)/2) 1.1rem;border-bottom:1px solid var(--rule)}
+.brand{display:flex;flex-direction:column;gap:.25rem}
+.tag{color:var(--b);font-size:.76rem;font-weight:700;letter-spacing:.14em}
+h1{font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--text2);font-size:.95rem}
+main{width:min(94%,1400px);margin:1.1rem auto}
+button,input,select{font:inherit;font-size:.9rem;accent-color:var(--b)}
+button,select,input[type=number]{background:var(--panel2);color:var(--text);padding:.45rem .85rem;border-radius:6px;border:1px solid var(--rule);cursor:pointer;font-weight:600;min-height:36px}
+button:hover:enabled,select:hover{border-color:var(--b);color:#fff;background:#13233a}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--b);color:#04121f;border-color:transparent}
+button.primary:hover:enabled{background:#62bbff;color:#04121f}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.controls,.viewer,aside,dialog{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.controls{padding:.9rem 1.1rem;margin-bottom:.9rem}
+.controls>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.controls strong{font-size:1.05rem}
+.controls strong,.controls span,.metrics span,.metrics b{display:block}
+.controls span,footer,.info p,.title span,.metrics span{font-size:.875rem;color:var(--text2)}
+header>div:not(.brand){display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+header>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+button,select{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+select{min-width:0}
+button[aria-pressed=true]{background:var(--b);border-color:var(--b);color:var(--bg)}
+@media(max-width:700px){header{align-items:flex-start}h1{font-size:1.28rem}}
+/* fortiches:end */
+nav{margin-bottom:1rem}
+button,select{max-width:100%}
+select{min-width:0}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+figure{margin:0;min-width:0}
+figcaption,.value,.info{padding:.75rem 1rem}
+figcaption{font-weight:600}
+canvas{display:block;width:100%;aspect-ratio:1;background:#000;image-rendering:pixelated}
+.value{font-size:.87rem;color:var(--text2)}
+.value b{display:block;color:var(--text);font-size:1.28rem;font-variant-numeric:tabular-nums}
+.info{background:var(--panel);border-left:4px solid var(--b);margin:.85rem 0}
+.info p,footer{margin-top:.45rem;color:var(--text2);font-size:.89rem}
+footer{justify-content:space-between}
+code{overflow-wrap:anywhere}
+label{display:flex;align-items:center;gap:.45rem;max-width:100%;flex-wrap:wrap}
+@media(max-width:740px){section{grid-template-columns:repeat(2,minmax(0,1fr))}figure:last-child{grid-column:1/-1;width:calc(50% - .4rem);justify-self:center}figcaption,.value{padding:.5rem;font-size:.8rem}nav{gap:.3rem}button{padding:.4rem}main{width:96%}}
+</style></head>
+<body><header><div><span class="tag">3.9</span><h1>TEM-view physics audit</h1></div><span>200 kV · Simulated data</span></header>
+<main><nav aria-label="Physics checks"></nav>
+<div class="controls"><label>Acquisition <select id="case"></select></label>
+<label>Centre zoom <select id="zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+<button id="download">Save measurements</button></div>
+<section aria-label="Paired measurements" aria-live="polite"></section>
+<div class="info"><strong id="finding"></strong><p id="limit"></p><p id="range"></p></div>
+<footer><span>Reproduce with <code id="command"></code></span><span>Les Fortiches · TEM-view 54f8bba</span></footer>
+</main><script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const {labels,views}=JSON.parse(byId('data').textContent);
+const cases=byId('case'),zoom=byId('zoom'),panels=document.querySelector('section');
+const fmt=x=>Number.isInteger(x)?x.toLocaleString('en-US'):Number(x.toPrecision(5)).toString();
+let key;
+function draw(){
+ const row=views[key][cases.selectedIndex],text=labels[key];
+ panels.replaceChildren();
+ for(const [i,field] of ['a','b','diff'].entries()){
+  const figure=document.createElement('figure'),caption=document.createElement('figcaption'),canvas=document.createElement('canvas'),value=document.createElement('div'),num=document.createElement('b');
+  figure.className='viewer';value.className='value';
+  caption.textContent=[text.left,text.right,'Absolute difference'][i];
+  const bytes=atob(row[field]),size=row.n/Number(zoom.value),pad=(row.n-size)/2;
+  canvas.width=canvas.height=size;
+  canvas.setAttribute('aria-label',caption.textContent+' · '+row.setting);
+  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const j=4*(y*size+x),v=bytes.charCodeAt((y+pad)*row.n+x+pad);
+    pixels.data.fill(v,j,j+3);pixels.data[j+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  num.textContent=fmt(i===2?row.rms:row.values[i]);
+  value.append(num,i===2?'RMS difference · full frame':row.metric);
+  figure.append(caption,canvas,value);panels.append(figure);
+ }
+ byId('finding').textContent=text.finding;
+ byId('limit').textContent=text.limit;
+ byId('range').textContent='Shared '+row.scale+' scale from '+fmt(row.low)+' to '+fmt(row.high)+'. Absolute differences use a separate linear scale from 0 to '+fmt(row.peak)+' in original units. Measurements use the full arrays before display scaling.';
+ byId('command').textContent='python run.py audit results --only '+key;
+}
+function choose(next){
+ key=next;
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.value===key));
+ cases.replaceChildren(...views[key].map(r=>new Option(r.setting)));
+ cases.selectedIndex=0;cases.disabled=views[key].length===1;
+ zoom.value=key==='pupil'?'4':'1';draw();
+}
+for(const [id,text] of Object.entries(labels)){
+ const b=document.createElement('button');b.value=id;b.textContent=text.title;
+ b.onclick=()=>choose(id);document.querySelector('nav').append(b);
+}
+cases.onchange=zoom.onchange=draw;
+byId('download').onclick=()=>{
+ const rows=views[key].map(({a,b,diff,...numbers})=>numbers);
+ const url=URL.createObjectURL(new Blob([JSON.stringify({check:key,...labels[key],rows},null,2)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download=key+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+choose('pupil');
+</script></body></html>

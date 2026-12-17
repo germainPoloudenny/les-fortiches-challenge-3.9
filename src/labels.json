@@ -1,0 +1,44 @@
+{
+  "pupil": {
+    "title": "Probe sampling",
+    "finding": "At 30 nm, increasing the convergence semi-angle from 16 to 20 mrad broadens the probe only on the refined grid. At 8 nm, both grids resolve the change.",
+    "limit": "The calculation refines only the probe at +80 nm defocus.",
+    "left": "Native grid",
+    "right": "Refined grid"
+  },
+  "tilt": {
+    "title": "Gold diffraction",
+    "finding": "Tilting the gold specimen by +3° leaves the native diffraction pattern unchanged. Allowing atomic columns to tilt restores a response.",
+    "limit": "The tilted-column approximation omits full 3D scattering.",
+    "left": "Native model",
+    "right": "Tilted columns"
+  },
+  "spatial": {
+    "title": "Spatial coherence",
+    "finding": "The native envelope damps both axes equally despite twofold astigmatism. Including astigmatism in the phase gradient changes the contrast along each axis.",
+    "limit": "The comparison assumes a Gaussian source of radius 0.3 mrad and 50 nm astigmatism at 90°.",
+    "left": "Native replay",
+    "right": "Phase gradient"
+  },
+  "coherence": {
+    "title": "Temporal coherence",
+    "finding": "The native envelope gives a lower mean intensity than averaging images over defocus. The largest deficit occurs in SrTiO₃.",
+    "limit": "Both calculations assume the same Gaussian focus spread.",
+    "left": "Native envelope",
+    "right": "Focus average"
+  },
+  "haadf": {
+    "title": "Specimen replacement",
+    "finding": "Changing the third atom from carbon to gold leaves the HAADF image unchanged in a reused session. A fresh session resolves the substitution.",
+    "limit": "Two gold atoms remain fixed to control image normalization.",
+    "left": "Reused session",
+    "right": "Fresh session"
+  },
+  "calibration": {
+    "title": "Magnification calibration",
+    "finding": "Changing the magnification factor from 1.00001 to 1.00008 leaves the image unchanged in a reused session. A fresh session resolves the difference.",
+    "limit": "A larger step to 1.0002 produces the same result in both sessions.",
+    "left": "Reused session",
+    "right": "Fresh session"
+  }
+}

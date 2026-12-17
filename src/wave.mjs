@@ -1,0 +1,21 @@
+// Export the unfiltered exit wave for independent Fourier propagation.
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {writeFileSync} from 'node:fs';
+const load=name=>import(pathToFileURL(join(process.env.TEMVIEW_ROOT,'js',name+'.js')));
+const {Sim}=await load('sim');
+const {defaultState}=await load('state');
+const {specState}=await load('ops');
+const {transmission}=await load('physics');
+const [spec,path]=process.argv.slice(2);
+const s=defaultState();
+Object.assign(s,{spec,mode:'tem'});
+const sim=new Sim(s);
+specState(s,sim,spec);
+Object.assign(s,{mode:'tem',kV:200,fov:8,corrector:false,df:-30});
+s.profile.convTEM=0.005;
+const n=256,dx=sim.fovA()/224;
+const w=transmission(sim.maps({n,dx}).phase,s.kV);
+const buf=a=>Buffer.from(Float64Array.from(a).buffer);
+writeFileSync(path,Buffer.concat([buf(w.re),buf(w.im)]),{flag:'wx'});
+console.log(JSON.stringify({dx,n,lam:sim.lam,cs:sim.CsA(),df:sim.dfA(),sigma:sim.focalSpread(),conv:sim.convTEM()}));
